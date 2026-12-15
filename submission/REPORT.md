@@ -24,32 +24,52 @@
 
 ## 3. Vòng hở so với Vòng kín (CP2 · Chặng 2)
 
-- Hạng 1 vòng hở (L2 thấp nhất): `EgoMLP` (`ADE` = 0,0321 m) · Hạng 1 vòng kín: `PercMLP_plus` (`score` = 0,972).
-- Hệ số tương quan hạng Spearman `spearman_goodness_corr` = −0,60. Giải thích cơ chế shortcut của `EgoMLP` và lệch phân phối trạng thái (*covariate shift*) của `PercMLP` (đối chiếu `results/fig_cp2_open_vs_closed.png`): `EgoMLP` dựa vào đà vận tốc để dự đoán ngắn hạn, bỏ qua vật cản nên va chạm 58/60 lượt. Khi tự lái, `PercMLP` gặp các ca cắt ngang sát hiếm trong log học bắt chước. Mức giảm tốc tối đa 0,68 m/s² không đủ để tránh va chạm trong 47/60 lượt.
+| Hạng | Vòng hở | ADE (m) | Vòng kín | Điểm |
+|---:|---|---:|---|---:|
+| 1 | EgoMLP | 0,0321 | PercMLP_plus | 0,9720 |
+| 2 | ConstVel | 0,2604 | SafeRule | 0,9000 |
+| 3 | SafeRule | 0,4169 | PercMLP | 0,1800 |
+| 4 | PercMLP_plus | 0,5613 | EgoMLP | 0,0247 |
+| 5 | PercMLP | 0,7941 | ConstVel | 0,0000 |
+
+- Spearman = −0,60. `EgoMLP` ngoại suy từ vận tốc gần đây nên bám sát log ngắn hạn nhưng bỏ qua vật cản. Khi tự lái, `PercMLP` gặp nhiều ca cắt ngang sát hiếm trong dữ liệu học bắt chước (lệch phân phối trạng thái). Xem [biểu đồ CP2](../results/fig_cp2_open_vs_closed.png).
 
 ## 4. Kịch bản và Tác nhân phản ứng (CP3 · Chặng 4–5)
 
-- Số va chạm đuôi giả được loại bỏ khi chuyển từ `replay` sang `reactive`: _(điền)_ lượt.
-- Độ bao phủ miền vận hành của 90 đoạn log tự nhiên: _(điền)_ / 20 ô (`coverage_ratio` = _(điền)_).
-- Tỷ lệ ô va chạm trên lưới cắt ngang 30 biến thể: `PercMLP` = _(điền)_ so với `PercMLP_plus` = _(điền)_ (`results/fig_cp3_cutin_grid.png`).
+- Số va chạm đuôi giả được loại bỏ khi chuyển từ `replay` sang `reactive`: 60 lượt.
+- Độ bao phủ miền vận hành của 90 đoạn log tự nhiên: 9 / 20 ô (`coverage_ratio` = 0,45).
+- Tỷ lệ ô va chạm trên lưới cắt ngang 30 biến thể: `PercMLP` = 100% (30/30) so với `PercMLP_plus` = 0% (0/30) (`results/fig_cp3_cutin_grid.png`).
 
 ## 5. Thống kê Wilson, Oracle Substitution và Cổng phát hành (CP4–CP5 · Chặng 3, 6 và 7)
 
-- Khoảng tin cậy Wilson 95 % trên 60 kịch bản ghép cặp: `v1` = _(điền)_, `v2_monolith` = _(điền)_, `v2_staged_patch` = _(điền)_; khoảng **Scene-Cluster Bootstrap 95 %** của `v2_staged_patch` = _(điền)_; số cặp bất đồng (`discordant_pairs`) = _(điền)_.
-- Cận trên xác suất va chạm khi 0/30 lượt lỗi (`rule_of_three_upper_bound`) = _(điền)_.
-- Kết quả **Oracle Substitution** trên dữ liệu MSHV của bạn: nút thắt số 1 là khối _(điền)_ (mức tăng thành công +_(điền)_).
-- Tham số **lá chắn an toàn (`tune_safety_shield`)** bọc `PercMLP`: `shield_ttc_s` = _(điền)_ s, `shield_brake` = _(điền)_ m/s² → tỷ lệ va chạm trên 36 kịch bản kiểm tra tách riêng (*held-out*) giảm xuống _(điền)_ (điểm vòng kín = _(điền)_).
+- Khoảng tin cậy Wilson 95 % trên 60 kịch bản ghép cặp: `v1` = [73,89%, 91,90%], `v2_monolith` = [6,91%, 24,17%], `v2_staged_patch` = [91,14%, 99,71%]. Khoảng **Scene-Cluster Bootstrap 95 %** của `v2_staged_patch` = [95%, 100%]. Số cặp bất đồng (`discordant_pairs`) = 10 (9 chỉ bản vá đạt, 1 chỉ v1 đạt).
+- Cận trên xác suất va chạm khi 0/30 lượt lỗi (`rule_of_three_upper_bound`) = 9,50% ở mức tin cậy 95%.
+- Kết quả **Oracle Substitution** trên dữ liệu MSHV của bạn: nút thắt số 1 là khối `planner` (mức tăng thành công +81,67 điểm phần trăm, từ 13,33% lên 95%).
+- Tham số **lá chắn an toàn (`tune_safety_shield`)** bọc `PercMLP`: `shield_ttc_s` = 1,1 s, `shield_brake` = 1,6 m/s² → tỷ lệ va chạm trên 36 kịch bản kiểm tra tách riêng (*held-out*) giảm xuống 0% (0/36) (điểm vòng kín = 0,9944).
 - **Quyết định cuối cùng của Cổng phát hành 6 quy tắc (`results/release_sheet.json`):**
-  - `v2_monolith`: quyết định = _(điền)_, các quy tắc bị chặn = _(điền)_.
-  - `v2_dagger_only`: quyết định = _(điền)_, các quy tắc bị chặn = _(điền)_.
-  - `v2_staged_patch`: quyết định = _(điền)_, các quy tắc bị chặn = _(điền)_.
-  - Phương án được chọn triển khai `selected_candidate` = _(điền)_ (`action` = _(điền)_).
-- Đường cong `latency_stress_curve` trong `results/cp5_release_gate.json` (thành công của `v1`, `v2` chưa vá và `v2` đã vá ở `0 / 100 / 200 ms`) bạn đo được là: _(điền)_. Đường cong này phẳng hay có tụt, và vì sao (gợi ý: so với độ trễ nhận diện và việc bỏ sót vật cản)? _(điền)_ Quy tắc `R6` đạt có đủ để kết luận hệ thống chịu được độ trễ lớn hơn không? _(điền)_
-- Bốn lỗi cài sẵn `B1`, `B2`, `B3`, `B4` đã sửa ở đâu và nếu để sót sẽ làm sai lệch phiếu phát hành thế nào? _(điền)_
+  - `v2_monolith`: quyết định = `ROLLBACK`, các quy tắc bị chặn = R2, R3, R4, R5, R6 (va chạm 100% ô, vượt ngưỡng khẩn cấp 40%).
+  - `v2_dagger_only`: quyết định = `HOLD`, các quy tắc bị chặn = R2, R3 (rớt 14% khung, Recall giảm 7,9 điểm phần trăm).
+  - `v2_staged_patch`: quyết định = `PROMOTE`, các quy tắc bị chặn = không có.
+  - Phương án được chọn triển khai `selected_candidate` = `v2_staged_patch` (`action` = `PROMOTE`).
+- Ở 0 / 100 / 200 ms, tỷ lệ thành công lần lượt là `v1` 85% / 85% / 85%, `v2_unpatched_det` 95% / 95% / 95%, `v2_patched` 98,33% / 98,33% / 98,33%. Cả ba đường đều phẳng trong dải thử. Với cùng `PercMLP_plus`, thay cấu hình trễ nhận diện và bỏ sót làm tỷ lệ thành công tăng 3,33 điểm phần trăm. R6 chỉ kiểm tra ở 200 ms.
+- **Bốn lỗi đã sửa**
+  - B1 – `replay.realtime_drop_rate` xét từng khung. So ngưỡng trên trung bình sẽ bỏ sót 42 khung trễ.
+  - B2 – `open_vs_closed.closed_loop_score` cho 0 điểm khi va chạm. Chỉ trừ 0,25 sẽ nâng sai điểm lái.
+  - B3 – `diagnosis.rule_of_three_upper_bound` tính cận trên 9,50%. Trả về 0 sẽ đánh giá thấp rủi ro.
+  - B4 – `release_gate.stress_degradation_drop` lấy tỷ lệ tại 0 ms trừ tỷ lệ tại 200 ms. Đảo thứ tự sẽ đổi dấu mức suy giảm.
 
 ## 6. Đối chiếu dự đoán, giải thích và lộ trình khắc phục
 
-- Đối chiếu 5 dự đoán ở mục 1 với kết quả sau khi chạy `python run.py all` (dự đoán nào đúng, nào lệch, và vì sao, dựa trên số đo từ dữ liệu `MSHV` của bạn): _(điền)_
-- Giải thích vì sao phát lại cứng (`replay`) có thể loại nhầm cả planner an toàn, và giới hạn lực phanh của `PercMLP` ảnh hưởng thế nào đến kết quả: _(điền)_
-- Giải thích vì sao 90 đoạn log tự nhiên chỉ phủ chưa tới nửa miền vận hành, và ý nghĩa của số cặp bất đồng (`discordant_pairs`): _(điền)_
-- Lộ trình khắc phục đề xuất trước lần phát hành tiếp theo (cần thu thêm dữ liệu lát cắt nào, chạy thử song song ở chế độ bóng *shadow mode* ra sao, và khi nào mới cần lo về độ trễ truyền lệnh): _(điền)_
+**Đối chiếu 5 dự đoán**
+
+| # | Kết luận | Bằng chứng và giải thích |
+|---|---|---|
+| 1 | Đúng | Trung bình 27,126 ms vẫn có 42/300 khung vượt 33,3 ms. |
+| 2 | Đúng | `EgoMLP` từ hạng 1 xuống hạng 4, va chạm 58/60 lượt vì chỉ dựa vào vận tốc. |
+| 3 | Đúng | Khi xe sau biết giảm tốc, số va chạm đuôi của `SafeRule` giảm từ 60 xuống 0. |
+| 4 | Đúng | Với 0/30 lượt lỗi độc lập, cận trên 95% là 9,50% (xấp xỉ 3/30), vẫn cao hơn 1%. |
+| 5 | Lệch | ADE giảm từ 0,7941 xuống 0,5613 m. Học thêm cách phục hồi vẫn có thể giúp bám log tốt hơn. Sai số giảm ở cả ba mốc, nhiều nhất tại 3 s (1,2194 xuống 0,8593 m). |
+
+- **Phản ứng và giới hạn phanh.** Khi robot phanh sớm, xe sau trong replay vẫn giữ tốc độ cũ nên có thể đâm đuôi và khiến `SafeRule` bị loại nhầm. `PercMLP` học từ log ít phanh gấp nên chỉ giảm tốc tối đa 0,68 m/s². Quãng dừng dài khiến robot va chạm 47/60 lượt.
+- **Độ phủ và cặp bất đồng.** 90 đoạn log tập trung vào 9 ô, bỏ trống hai dải khoảng hở nhỏ nhất và dải tốc độ cao nhất. Trong 10 cặp đổi kết quả, bản vá cứu 9 ca nhưng mất 1 ca v1 từng đạt. Mức tăng ròng 8/60 (13,33 điểm phần trăm) che khuất ca suy giảm cần xem lại.
+- **Lần phát hành tới.** Thu thêm `day_occluded`, kiểm tra lại `night_rain` và mô phỏng 11 ô trống. Chạy bản vá song song với v1 ở chế độ bóng, chỉ v1 điều khiển robot. Ghi lệnh phanh, TTC, độ trễ và khung rớt theo cùng dấu thời gian, ưu tiên xem ca chỉ v1 đạt. Thử trễ trên 200 ms khi thời gian phản ứng và phanh tiến gần TTC, rồi đánh giá lại R1–R6.
