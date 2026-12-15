@@ -16,13 +16,14 @@ def closed_loop_score(episode: dict) -> float:
     Ví dụ: hoàn thành 90% lộ trình (`progress = 0.90`), vượt vạch dừng 1 lần (`stop_line_violations = 1`),
     không suýt va, không phanh gắt, không va chạm -> `0.90 * 0.7 = 0.63`.
     """
+    if episode.get("collided", False):
+        return 0.0
     prog = float(np.clip(episode.get("progress", 0.0), 0.0, 1.0))
     stop_v = int(episode.get("stop_line_violations", 0))
     near_m = int(episode.get("near_misses", 0))
     hard_b = int(episode.get("hard_brakes", 0))
     penalty = (0.7 ** stop_v) * (0.8 ** near_m) * (0.9 ** hard_b)
-    raw = prog * penalty
-    return float(max(0.0, raw - 0.25)) if bool(episode.get("collided", False)) else float(raw)
+    return prog * penalty
 
 
 def open_loop_ade(pred_trajs: np.ndarray, gt_trajs: np.ndarray) -> float:
@@ -31,7 +32,13 @@ def open_loop_ade(pred_trajs: np.ndarray, gt_trajs: np.ndarray) -> float:
     Với quỹ đạo dọc 1 chiều (N, H), khoảng cách L2 tại mỗi mốc h chính là `|pred[i, h] - gt[i, h]|`
     (nếu đầu vào 2 chiều (N, H, 2) thì là chuẩn Euclid dọc trục cuối). Hàm hỗ trợ cả (N, H) và (N, H, D).
     """
-    raise NotImplementedError("TODO CP2: open_loop_ade")
+    pred = np.asarray(pred_trajs, dtype=float)
+    gt = np.asarray(gt_trajs, dtype=float)
+    if pred.shape != gt.shape or pred.ndim not in (2, 3):
+        raise ValueError("Hai quỹ đạo phải cùng dạng (N, H) hoặc (N, H, D).")
+    diff = pred - gt
+    distances = np.abs(diff) if diff.ndim == 2 else np.linalg.norm(diff, axis=-1)
+    return float(np.mean(distances))
 
 
 def _average_ranks(values: np.ndarray) -> np.ndarray:
@@ -65,4 +72,25 @@ def rank_reversal_summary(
         - "spearman_goodness_corr" : tương quan hạng Spearman trong [-1, 1] giữa độ tốt vòng hở (hạng 1 tốt nhất)
                                      và độ tốt vòng kín (hạng 1 tốt nhất). Giá trị âm hoặc gần 0 cho thấy hai bảng lệch nhau!
     """
-    raise NotImplementedError("TODO CP2: rank_reversal_summary")
+    if not open_loop_l2 or open_loop_l2.keys() != closed_loop_scores.keys():
+        raise ValueError("Hai bảng phải có cùng tập planner và không được rỗng.")
+    names = sorted(open_loop_l2)
+    ade = np.array([open_loop_l2[name] for name in names], dtype=float)
+    scores = np.array([closed_loop_scores[name] for name in names], dtype=float)
+    open_order = sorted(names, key=open_loop_l2.__getitem__)
+    closed_order = sorted(names, key=closed_loop_scores.__getitem__, reverse=True)
+
+    # Cùng thứ tự planner và cùng quy ước hạng 1 là tốt nhất.
+    open_ranks = _average_ranks(ade)
+    closed_ranks = _average_ranks(-scores)
+    corr = 0.0
+    if np.ptp(open_ranks) and np.ptp(closed_ranks):
+        corr = float(np.corrcoef(open_ranks, closed_ranks)[0, 1])
+    return {
+        "open_loop_ranking": open_order,
+        "closed_loop_ranking": closed_order,
+        "open_loop_winner": open_order[0],
+        "closed_loop_winner": closed_order[0],
+        "winner_reversed": open_order[0] != closed_order[0],
+        "spearman_goodness_corr": corr,
+    }
